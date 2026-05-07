@@ -15,6 +15,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { UsersService } from '../users/users.service';
 import { RedisService } from '../redis/redis.service';
 import { QueueService } from '../queue/queue.service';
+import { AuditService } from '../audit/audit.service';
 import { User } from '../users/entities/user.entity';
 import { Facility } from '../users/entities/facility.entity';
 import { FacilitySettings } from '../users/entities/facility-settings.entity';
@@ -37,6 +38,7 @@ export class AuthService {
     private config: ConfigService,
     private redisService: RedisService,
     private queueService: QueueService,
+    private auditService: AuditService,
     @InjectRepository(RefreshToken)
     private refreshRepo: Repository<RefreshToken>,
     @InjectRepository(Otp) private otpRepo: Repository<Otp>,
@@ -141,6 +143,18 @@ export class AuthService {
     const accessToken = this.signAccessToken(this.buildPayload(user));
     const refreshToken = await this.createRefreshToken(user, ip, userAgent);
 
+    await this.auditService.log({
+      facilityId: user.facilityId,
+      userId: user.id,
+      userRole: user.role,
+      action: 'LOGIN',
+      resource: 'AUTH',
+      resourceId: user.id,
+      ipAddress: ip,
+      userAgent,
+      statusCode: 200,
+    });
+
     return {
       accessToken,
       refreshToken,
@@ -185,6 +199,14 @@ export class AuthService {
     if (accessToken) {
       await this.blacklistAccessToken(accessToken);
     }
+
+    await this.auditService.log({
+      userId,
+      action: 'LOGOUT',
+      resource: 'AUTH',
+      resourceId: userId,
+      statusCode: 200,
+    });
 
     return { message: 'Logged out successfully' };
   }
