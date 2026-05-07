@@ -13,6 +13,7 @@ import dayjs from 'dayjs';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { RedisService } from '../redis/redis.service';
+import { AuditService } from '../audit/audit.service';
 import { QueueService } from '../queue/queue.service';
 import { User } from '../users/entities/user.entity';
 import { Facility } from '../users/entities/facility.entity';
@@ -63,6 +64,7 @@ describe('AuthService', () => {
     isTokenBlacklisted: jest.Mock;
   };
   let queueService: { enqueueSms: jest.Mock };
+  let auditService: { log: jest.Mock };
   let usersService: {
     findUserByEmail: jest.Mock;
     updateLastLogin: jest.Mock;
@@ -103,6 +105,7 @@ describe('AuthService', () => {
       isTokenBlacklisted: jest.fn().mockResolvedValue(false),
     };
     queueService = { enqueueSms: jest.fn().mockResolvedValue(undefined) };
+    auditService = { log: jest.fn().mockResolvedValue(undefined) };
     usersService = {
       findUserByEmail: jest.fn(),
       updateLastLogin: jest.fn().mockResolvedValue(undefined),
@@ -116,6 +119,7 @@ describe('AuthService', () => {
         { provide: ConfigService, useValue: configService },
         { provide: RedisService, useValue: redisService },
         { provide: QueueService, useValue: queueService },
+        { provide: AuditService, useValue: auditService },
         { provide: getRepositoryToken(RefreshToken), useValue: refreshRepo },
         { provide: getRepositoryToken(Otp), useValue: otpRepo },
         { provide: getRepositoryToken(User), useValue: userRepo },
